@@ -1,0 +1,31 @@
+# 이 파일을 config.yaml 로 복사해서 수정하세요.
+
+capture:
+  method: screen        # screen: PC 화면 영역 캡처 / adb: 에뮬레이터(BlueStacks 등) adb 캡처
+  monitor: 1            # screen 방식: 모니터 번호
+  region:               # 채팅창 영역(픽셀). 지우면 전체 화면
+    left: 100
+    top: 200
+    width: 500
+    height: 600
+  # adb_path: adb
+  # adb_serial: "127.0.0.1:5555"   # BlueStacks 기본 포트 예시
+
+ocr:
+  engine: easyocr
+  languages: [ko, en]
+  min_confidence: 0.3
+  gpu: false
+
+notifier:
+  type: slack           # slack / console
+  # webhook_url 은 .env 의 SLACK_WEBHOOK_URL 로 넣는 것을 권장
+
+schedule:               # 비워 두면 켜져 있는 동안 계속 확인
+  start: "09:00"
+  end: "18:00"
+
+interval_seconds: 5
+dedup_size: 500
+line_gap_ratio: 0.5     # 메시지가 붙어 나오면 줄이고, 한 메시지가 쪼개지면 늘리세요
+send_on_start: false    # true 면 켤 때 화면에 있던 메시지도 보냄
