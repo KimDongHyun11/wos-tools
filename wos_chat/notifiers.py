@@ -33,7 +33,7 @@ class SlackWebhookNotifier:
     def send(self, messages: list[str]) -> None:
         if not messages:
             return
-        text = "\n".join(f"• {m}" for m in messages)
+        text = "\n".join(messages)
         resp = requests.post(self.webhook_url, json={"text": text}, timeout=self.timeout)
         if resp.status_code != 200:
             log.error("슬랙 전송 실패 %s: %s", resp.status_code, resp.text[:200])

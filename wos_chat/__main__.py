@@ -26,6 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     snap.add_argument("--full", action="store_true", help="영역 설정을 무시하고 전체 화면 저장 (좌표 잡기용)")
     ocr = sub.add_parser("ocr-test", help="한 번 OCR 해서 결과만 출력")
     ocr.add_argument("-i", "--image", help="캡처 대신 이 이미지 파일을 읽기")
+    ocr.add_argument("--raw", action="store_true", help="OCR 글자 상자를 좌표·신뢰도와 함께 그대로 출력")
     sub.add_parser("slack-test", help="슬랙으로 시험 메시지 보내기")
     args = p.parse_args(argv)
 
@@ -53,11 +54,17 @@ def main(argv: list[str] | None = None) -> int:
 
         from .capture import build_capturer
         from .ocr import build_ocr
-        from .parser import group_messages
+        from .parser import ChatParser
 
         img = Image.open(args.image).convert("RGB") if args.image else build_capturer(cfg.capture).grab()
-        for i, m in enumerate(group_messages(build_ocr(cfg.ocr).read(img), cfg.line_gap_ratio), 1):
-            print(f"--- {i}\n{m}")
+        boxes = build_ocr(cfg.ocr).read(img)
+        if args.raw:
+            for b in sorted(boxes, key=lambda b: (b.top, b.left)):
+                print(f"{b.left:5.0f} {b.top:5.0f} {b.right:5.0f} {b.bottom:5.0f} {b.confidence:.2f} {b.text}")
+            return 0
+        parser = ChatParser(cfg.alliance_tag, cfg.ocr.min_confidence, cfg.ignore_patterns)
+        for i, m in enumerate(parser.parse(boxes), 1):
+            print(f"--- {i}\n{m.format()}")
         return 0
 
     if args.cmd == "run":
@@ -65,6 +72,7 @@ def main(argv: list[str] | None = None) -> int:
         from .dedup import Deduper
         from .notifiers import ConsoleNotifier, build_notifier
         from .ocr import build_ocr
+        from .parser import ChatParser
         from .runner import ChatWatcher, run_loop
 
         notifier = ConsoleNotifier() if args.console else build_notifier(cfg.notifier)
@@ -73,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
             build_ocr(cfg.ocr),
             notifier,
             Deduper(cfg.dedup_size),
-            cfg.line_gap_ratio,
+            ChatParser(cfg.alliance_tag, cfg.ocr.min_confidence, cfg.ignore_patterns),
             cfg.send_on_start,
         )
         start, end = (None, None) if args.ignore_schedule else (cfg.schedule.start, cfg.schedule.end)

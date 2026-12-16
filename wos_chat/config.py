@@ -31,7 +31,7 @@ class CaptureConfig:
 class OcrConfig:
     engine: str = "easyocr"
     languages: list[str] = field(default_factory=lambda: ["ko", "en"])
-    min_confidence: float = 0.3
+    min_confidence: float = 0.35  # 본문 글자에만 적용. 이보다 낮은 글자는 버림
     gpu: bool = False
 
 
@@ -55,7 +55,8 @@ class Config:
     schedule: ScheduleConfig = field(default_factory=ScheduleConfig)
     interval_seconds: float = 5.0
     dedup_size: int = 500
-    line_gap_ratio: float = 0.5  # 줄 사이 간격이 글자 높이의 몇 배를 넘으면 다른 메시지로 볼지
+    alliance_tag: Optional[str] = None  # 예: "HAN". 넣으면 이름 줄을 더 정확히 찾고 [HAN] 표기를 바로잡음
+    ignore_patterns: list[str] = field(default_factory=list)  # 추가로 무시할 줄(정규식)
     send_on_start: bool = False  # 켤 때 화면에 이미 있던 메시지도 보낼지
 
 
@@ -103,7 +104,7 @@ def load_config(path: str | Path = "config.yaml") -> Config:
     ocr = OcrConfig(
         engine=o.get("engine", "easyocr"),
         languages=o.get("languages", ["ko", "en"]),
-        min_confidence=float(o.get("min_confidence", 0.3)),
+        min_confidence=float(o.get("min_confidence", 0.35)),
         gpu=bool(o.get("gpu", False)),
     )
 
@@ -124,6 +125,7 @@ def load_config(path: str | Path = "config.yaml") -> Config:
         schedule=schedule,
         interval_seconds=float(data.get("interval_seconds", 5)),
         dedup_size=int(data.get("dedup_size", 500)),
-        line_gap_ratio=float(data.get("line_gap_ratio", 0.5)),
+        alliance_tag=(data.get("chat", {}) or {}).get("alliance_tag"),
+        ignore_patterns=(data.get("chat", {}) or {}).get("ignore_patterns", []) or [],
         send_on_start=bool(data.get("send_on_start", False)),
     )

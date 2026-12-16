@@ -10,7 +10,7 @@ from .capture import Capturer
 from .dedup import Deduper
 from .notifiers import Notifier
 from .ocr import OcrEngine
-from .parser import group_messages
+from .parser import ChatMessage, ChatParser
 
 log = logging.getLogger(__name__)
 
@@ -35,20 +35,20 @@ class ChatWatcher:
         ocr: OcrEngine,
         notifier: Notifier,
         deduper: Deduper,
-        gap_ratio: float = 0.5,
+        parser: ChatParser | None = None,
         send_on_start: bool = False,
     ):
         self.capturer = capturer
         self.ocr = ocr
         self.notifier = notifier
         self.deduper = deduper
-        self.gap_ratio = gap_ratio
+        self.parser = parser or ChatParser()
         self._baseline_done = send_on_start
 
-    def tick(self) -> list[str]:
+    def tick(self) -> list[ChatMessage]:
         """한 번 확인하고 새로 보낸 메시지를 돌려준다."""
         img = self.capturer.grab()
-        messages = group_messages(self.ocr.read(img), self.gap_ratio)
+        messages = self.parser.parse(self.ocr.read(img))
         new = self.deduper.filter_new(messages)
         if not self._baseline_done:
             # 켤 때 화면에 이미 있던 메시지는 기록만 하고 보내지 않는다.
@@ -56,7 +56,7 @@ class ChatWatcher:
             log.info("시작 기준 메시지 %d개 기록 (보내지 않음)", len(new))
             return []
         if new:
-            self.notifier.send(new)
+            self.notifier.send([m.format() for m in new])
             log.info("새 메시지 %d개 전송", len(new))
         return new
 
