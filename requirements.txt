@@ -1,0 +1,5 @@
+pyyaml>=6
+pillow>=10
+requests>=2.31
+mss>=9            # PC 화면 캡처
+easyocr>=1.7      # 한글 OCR (torch 포함, 설치가 큼)

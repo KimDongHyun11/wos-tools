@@ -1,0 +1,4 @@
+pyyaml>=6
+pillow>=10
+requests>=2.31
+pytest>=8
